@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ITS, GAU – Event Registration</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- html2canvas CDN -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<style>
+:root{
+  --brand:#0d5eff;
+  --dark:#0b1220;
+  --bg:#f4f7ff;
+}
+
+*{
+  box-sizing:border-box;
+  font-family:'Segoe UI',system-ui,sans-serif;
+}
+
+body{
+  margin:0;
+  min-height:100vh;
+  background:linear-gradient(135deg,#0d5eff,#003cbf);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.app{
+  width:100%;
+  max-width:1100px;
+  background:#fff;
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:0 25px 70px rgba(0,0,0,.25);
+}
+
+.header{
+  background:var(--brand);
+  color:#fff;
+  padding:20px;
+  text-align:center;
+}
+
+.header h1{
+  margin:0;
+}
+
+.main{
+  padding:30px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:30px;
+}
+
+/* Form */
+.form input{
+  width:100%;
+  padding:12px;
+  margin-bottom:12px;
+  border-radius:10px;
+  border:1px solid #c7d2fe;
+  font-size:15px;
+}
+
+.form button{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:10px;
+  background:var(--brand);
+  color:#fff;
+  font-size:16px;
+  font-weight:600;
+  cursor:pointer;
+}
+
+/* Pass Card */
+.pass{
+  background:#f8faff;
+  border:2px dashed var(--brand);
+  border-radius:16px;
+  padding:20px;
+  text-align:center;
+  position:relative;
+  width:260px;
+  margin:auto;
+}
+
+.pass h2{
+  margin:5px 0;
+  color:var(--brand);
+}
+
+.pass p{
+  margin:4px 0;
+  font-size:15px;
+}
+
+.pass img{
+  margin-top:10px;
+  width:140px;
+}
+
+/* Bottom */
+.bottom{
+  grid-column:1/-1;
+  display:flex;
+  gap:10px;
+  margin-top:20px;
+}
+
+.bottom button{
+  flex:1;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+  background:#16a34a;
+  color:#fff;
+  font-size:15px;
+  cursor:pointer;
+}
+
+/* Footer */
+.footer{
+  background:#f1f5ff;
+  padding:12px;
+  text-align:center;
+  font-size:13px;
+}
+
+@media(max-width:900px){
+  .main{
+    grid-template-columns:1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <div class="header">
+    <h1>ITS, GAU – Event Registration</h1>
+    <p>Digital Pass & Auto Serial System</p>
+  </div>
+
+  <div class="main">
+
+    <!-- Registration Form -->
+    <div class="form">
+      <input id="eventName" placeholder="Event Name (set once)">
+      <input id="name" placeholder="Participant Name">
+      <input id="studentId" placeholder="Student ID">
+      <input id="dept" placeholder="Department">
+      <button onclick="register()">Register & Generate Pass</button>
+    </div>
+
+    <!-- Pass Preview -->
+    <div class="pass" id="passCard">
+      <h2 id="pEvent">Event Name</h2>
+      <p><strong>Name:</strong> <span id="pName">---</span></p>
+      <p><strong>ID:</strong> <span id="pId">---</span></p>
+      <p><strong>Dept:</strong> <span id="pDept">---</span></p>
+      <p><strong>Serial:</strong> <span id="pSerial">---</span></p>
+      <img id="qr">
+    </div>
+
+    <!-- Bottom Buttons -->
+    <div class="bottom">
+      <button onclick="downloadPass()">Download Pass (PNG)</button>
+      <button onclick="exportExcel()">Export All Data (Excel)</button>
+      <button onclick="resetEvent()">Reset Event</button>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    Powered by <strong>IT Society, Gazipur Agricultural University</strong>
+  </div>
+
+</div>
+
+<script>
+let registrations = JSON.parse(localStorage.getItem("its_gau_event")) || [];
+
+function register(){
+  const event = document.getElementById("eventName").value.trim();
+  const name = document.getElementById("name").value.trim();
+  const id = document.getElementById("studentId").value.trim();
+  const dept = document.getElementById("dept").value.trim();
+
+  if(!event || !name || !id || !dept){
+    alert("Please fill all fields!");
+    return;
+  }
+
+  const serial = registrations.length + 1;
+  const qrData = `${event} | ${name} | ${id} | ${dept} | Serial: ${serial}`;
+  const qrURL = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData)}`;
+
+  const data = {event,name,id,dept,serial};
+  registrations.push(data);
+  localStorage.setItem("its_gau_event",JSON.stringify(registrations));
+
+  // Preview
+  document.getElementById("pEvent").innerText = event;
+  document.getElementById("pName").innerText = name;
+  document.getElementById("pId").innerText = id;
+  document.getElementById("pDept").innerText = dept;
+  document.getElementById("pSerial").innerText = serial;
+  document.getElementById("qr").src = qrURL;
+
+  // Clear inputs (except event)
+  document.getElementById("name").value="";
+  document.getElementById("studentId").value="";
+  document.getElementById("dept").value="";
+}
+
+// Pass Download as PNG
+function downloadPass(){
+  const pass = document.getElementById("passCard");
+  html2canvas(pass).then(canvas=>{
+    const link=document.createElement("a");
+    link.href = canvas.toDataURL("image/png");
+    link.download = `ITS_GAU_Pass_${Date.now()}.png`;
+    link.click();
+  });
+}
+
+// Export All Data to Excel
+function exportExcel(){
+  if(registrations.length===0){
+    alert("No data found!");
+    return;
+  }
+  let csv = "Event,Name,ID,Department,Serial\n";
+  registrations.forEach(r=>{
+    csv += `${r.event},${r.name},${r.id},${r.dept},${r.serial}\n`;
+  });
+  const blob = new Blob([csv],{type:"text/csv"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "ITS_GAU_Event_Data.csv";
+  a.click();
+}
+
+// Reset Event
+function resetEvent(){
+  if(confirm("Are you sure to reset all data?")){
+    localStorage.removeItem("its_gau_event");
+    registrations=[];
+    location.reload();
+  }
+}
+
+</script>
+</body>
+</html>
